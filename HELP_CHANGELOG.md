@@ -28,3 +28,9 @@ Si el cambio no afecta al usuario, registrar «Sin cambios de ayuda necesarios»
 - Prueba de regresión con imagen PNG incorporada en un DOCX de ejemplo; verifica importación y nueva importación después de exportar.
 - Se actualizó la ayuda para indicar los formatos compatibles y la necesidad de revisar figuras y texto alternativo.
 - Validación de navegador pendiente antes de integrar en main.
+
+
+## 2026-12-09 — Integridad documental y editor
+- Barra de estado con palabras, caracteres, imágenes e idioma de revisión ortográfica del navegador.
+- Controles de cantidad de imágenes durante importación y exportación DOCX; se bloquea la descarga si la comprobación falla.
+- Cambios en rama de desarrollo, pendientes de validación integral.
