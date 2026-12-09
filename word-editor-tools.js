@@ -774,6 +774,39 @@
     });
     insertText.append(symbol);
     insert.append(insertText);
+    const pagination = makeGroup("Páginas");
+    const pageBreak = makeButton("Salto de página", () => {
+      const range = getRange();
+      if (!range || !range.collapsed) { report("Coloque el cursor al final de un párrafo.", true); return; }
+      const node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const block = node?.closest("p,h1,h2,h3,h4,h5,h6");
+      if (!block || !inside(block) || block.closest("table,li,figure") || block.dataset.wordPageBreak === "true") {
+        report("Seleccione un párrafo fuera de tablas, listas y figuras.", true); return;
+      }
+      const tail = document.createRange();
+      tail.selectNodeContents(block);
+      tail.setStart(range.startContainer, range.startOffset);
+      if (tail.toString().trim() || tail.cloneContents().querySelector("img")) {
+        report("Coloque el cursor al final del párrafo para insertar el salto.", true); return;
+      }
+      synchronizeHistory();
+      const marker = document.createElement("p");
+      marker.dataset.wordPageBreak = "true";
+      marker.style.cssText = "break-after:page;page-break-after:always;border-bottom:1px dashed #94a3b8;min-height:12px;margin:12px 0";
+      marker.setAttribute("aria-label", "Salto de página");
+      marker.append(document.createElement("br"));
+      const next = document.createElement("p");
+      next.append(document.createElement("br"));
+      block.after(marker, next);
+      const cursor = document.createRange();
+      cursor.selectNodeContents(next);
+      cursor.collapse(true);
+      setSelection(cursor);
+      changed();
+    }, "Insertar salto después del párrafo actual");
+    pageBreak.id = "wordInsertPageBreak";
+    pagination.append(pageBreak);
+    insert.append(pagination);
 
     const spell = makeGroup("Proofing");
     const spellButton = makeButton("Spelling: On", () => {
