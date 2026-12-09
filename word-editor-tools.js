@@ -584,7 +584,69 @@
       try { clearTimeout(timer); enabled.checked = false; localStorage.removeItem(key); state.textContent = "Copia eliminada"; }
       catch { state.textContent = "No se pudo eliminar la copia."; }
     });
-    group.append(label, restore, remove, state);
+    const versions = document.createElement("select");
+    versions.setAttribute("aria-label", "Versiones locales guardadas");
+    function database() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open("EstiloAPAStudio", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("versions", {keyPath:"id", autoIncrement:true});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error("Almacenamiento ocupado"));
+      });
+    }
+    async function transact(mode, operation) {
+      const db = await database();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction("versions", mode);
+          const request = operation(tx.objectStore("versions"));
+          tx.oncomplete = () => resolve(request.result);
+          tx.onerror = tx.onabort = () => reject(tx.error || new Error("Operación cancelada"));
+        });
+      } finally { db.close(); }
+    }
+    async function refreshVersions() {
+      const records = await transact("readonly", store => store.getAll());
+      versions.replaceChildren(new Option("Seleccione una versión", ""));
+      for (const record of records.reverse()) {
+        versions.add(new Option(new Date(record.savedAt).toLocaleString() + " — " + record.title, String(record.id)));
+      }
+    }
+    const saveVersion = makeButton("Guardar versión", async () => {
+      try {
+        if (!editor.textContent.trim() && !editor.querySelector("img,table")) return;
+        await transact("readwrite", store => store.add({
+          html:editor.innerHTML, savedAt:new Date().toISOString(),
+          title:(editor.querySelector("h1,h2")?.textContent || "Documento").slice(0,80)
+        }));
+        await refreshVersions();
+        state.textContent = "Versión guardada";
+      } catch { state.textContent = "No se pudo guardar la versión local."; }
+    });
+    const restoreVersion = makeButton("Abrir versión", async () => {
+      try {
+        if (!versions.value) return;
+        const record = await transact("readonly", store => store.get(Number(versions.value)));
+        if (!record || !window.confirm("¿Reemplazar el contenido actual por esta versión?")) return;
+        synchronizeHistory();
+        window.apaResetProtectedDocument?.();
+        editor.innerHTML = record.html;
+        lastRange = null;
+        changed();
+        state.textContent = "Versión recuperada";
+      } catch { state.textContent = "No se pudo recuperar la versión."; }
+    });
+    const deleteVersion = makeButton("Eliminar versión", async () => {
+      try {
+        if (!versions.value || !window.confirm("¿Eliminar esta versión guardada?")) return;
+        await transact("readwrite", store => store.delete(Number(versions.value)));
+        await refreshVersions();
+        state.textContent = "Versión eliminada";
+      } catch { state.textContent = "No se pudo eliminar la versión."; }
+    });
+    group.append(label, restore, remove, saveVersion, versions, restoreVersion, deleteVersion, state);
+    refreshVersions().catch(() => { state.textContent = "Historial local no disponible."; });
     panel.append(group);
   }
   function addRibbonTools() {
