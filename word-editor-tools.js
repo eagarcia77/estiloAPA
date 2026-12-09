@@ -774,6 +774,46 @@
     });
     insertText.append(symbol);
     insert.append(insertText);
+    const pages = makeGroup("Páginas");
+    const pageBreak = makeButton("Salto de página", () => {
+      const range = getRange();
+      if (!range || !range.collapsed) { report("Coloque el cursor al inicio del párrafo.", true); return; }
+      const node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const block = node?.closest("p,h1,h2,h3,h4,h5,h6");
+      if (!block || !inside(block) || block.closest("table,li,figure")) {
+        report("Seleccione un párrafo fuera de tablas, listas y figuras.", true); return;
+      }
+      const prefix = document.createRange();
+      prefix.selectNodeContents(block);
+      prefix.setEnd(range.startContainer, range.startOffset);
+      if (prefix.toString().trim() || prefix.cloneContents().querySelector("img")) {
+        report("Coloque el cursor al inicio del párrafo para insertar el salto.", true); return;
+      }
+      if (block.previousElementSibling?.dataset.wordPageBreak === "true") return;
+      synchronizeHistory();
+      const marker = document.createElement("p");
+      marker.dataset.wordPageBreak = "true";
+      marker.contentEditable = "false";
+      marker.setAttribute("aria-label", "Salto de página");
+      marker.style.cssText = "border-top:1px dashed #94a3b8;text-align:center;font-size:11px;color:#64748b;text-indent:0;margin:12px 0;break-after:page";
+      marker.textContent = "Salto de página";
+      block.before(marker);
+      changed();
+    }, "Insertar antes del párrafo actual");
+    pageBreak.id = "wordInsertPageBreak";
+    pages.append(pageBreak, makeButton("Quitar salto anterior", () => {
+      const range = getRange();
+      const node = range?.startContainer.nodeType === 1 ? range.startContainer : range?.startContainer.parentElement;
+      const block = node?.closest("p,h1,h2,h3,h4,h5,h6");
+      const marker = block?.previousElementSibling;
+      if (marker?.dataset.wordPageBreak !== "true" || !inside(marker)) {
+        report("No hay un salto inmediatamente antes del párrafo.", true); return;
+      }
+      synchronizeHistory();
+      marker.remove();
+      changed();
+    }));
+    insert.append(pages);
     const pagination = makeGroup("Páginas");
     const pageBreak = makeButton("Salto de página", () => {
       const range = getRange();
