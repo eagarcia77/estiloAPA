@@ -683,6 +683,34 @@
       });
       marks.setAttribute("aria-pressed", "false");
       navigation.append(marks);
+      const focus = makeButton("Modo concentración", () => {
+        const active = document.getElementById("wordFocusStyle");
+        if (active) {
+          active.remove();
+          document.body.classList.remove("word-focus-mode");
+          focus.setAttribute("aria-pressed", "false");
+          return;
+        }
+        const style = document.createElement("style");
+        style.id = "wordFocusStyle";
+        style.textContent = "body.word-focus-mode #geminiAssistant,body.word-focus-mode .accessibility-controls,body.word-focus-mode #wordDocumentOutline,body.word-focus-mode #wordFindPanel {display:none!important}";
+        document.head.append(style);
+        document.body.classList.add("word-focus-mode");
+        focus.setAttribute("aria-pressed", "true");
+        root().focus({preventScroll:true});
+      }, "Ocultar herramientas secundarias sin modificar el documento");
+      focus.id = "wordFocusMode";
+      focus.setAttribute("aria-pressed", "false");
+      navigation.append(focus);
+      const full = makeButton("Pantalla completa", async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+          else report("Pantalla completa no disponible en este navegador.", true);
+        } catch { report("No se pudo activar pantalla completa.", true); }
+      });
+      full.id = "wordFullscreen";
+      navigation.append(full);
       view.append(navigation);
     }
     const file = document.getElementById("word-ribbon-panel-archivo");
