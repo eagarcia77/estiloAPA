@@ -1926,6 +1926,7 @@ function textRunsFromNode(node, api, font, size, inherited = {}) {
 
 function domBlockToDocxParagraph(element, api, font, size) {
   const { Paragraph, AlignmentType, TextRun } = api;
+  if (element.dataset.wordPageBreak === "true") return new Paragraph({ children: [new api.PageBreak()] });
   const text = element.textContent.replace(/\s+/g, " ").trim();
   if (!text && !element.querySelector("img")) return null;
   const isRef = element.classList.contains("apa-reference");
