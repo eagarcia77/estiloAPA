@@ -85,11 +85,24 @@
       setSelection(range);
     } catch { root()?.focus?.(); }
   }
+  function documentSettings() {
+    return {header:root().dataset.wordHeader || "", footer:root().dataset.wordFooter || "", lang:root().lang || "es-PR"};
+  }
+  function restoreDocumentSettings(settings = {}) {
+    for (const [key, prop] of [["header","wordHeader"],["footer","wordFooter"]]) {
+      root().dataset[prop] = String(settings[key] || "");
+      const field = document.getElementById("wordRunning" + key);
+      if (field) field.value = root().dataset[prop];
+    }
+    root().lang = settings.lang === "en-US" ? "en-US" : "es-PR";
+    const language = document.querySelector("#wordLiveStatus select");
+    if (language) language.value = root().lang;
+  }
   function snapshot() {
     const el = root();
-    return el ? { html: el.innerHTML, selection: captureSelection() } : null;
+    return el ? { html: el.innerHTML, settings: documentSettings(), selection: captureSelection() } : null;
   }
-  function stateEquals(a, b) { return !!a && !!b && a.html === b.html; }
+  function stateEquals(a, b) { return !!a && !!b && a.html === b.html && JSON.stringify(a.settings) === JSON.stringify(b.settings); }
   function ensureHistory() {
     if (index >= 0) return;
     const state = snapshot();
@@ -136,6 +149,7 @@
     try {
       window.apaResetProtectedDocument?.();
       root().innerHTML = state.html;
+      restoreDocumentSettings(state.settings);
       lastRange = null;
       restoreSelection(state.selection);
       root().dispatchEvent(new Event("input", { bubbles: true }));
@@ -512,7 +526,7 @@
     }
     language.value = editor.lang === "en-US" ? "en-US" : "es-PR";
     editor.lang = language.value;
-    language.addEventListener("change", () => { editor.lang = language.value; });
+    language.addEventListener("change", () => { editor.lang = language.value; changed(); });
     const update = () => {
       const text = editor.innerText || "";
       const words = text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || [];
@@ -552,7 +566,7 @@
     function save() {
       if (!enabled.checked || !editor.textContent.trim() && !editor.querySelector("img,table")) return;
       try {
-        localStorage.setItem(key, JSON.stringify({html:editor.innerHTML, savedAt:new Date().toISOString()}));
+        localStorage.setItem(key, JSON.stringify({html:editor.innerHTML, settings:documentSettings(), savedAt:new Date().toISOString()}));
         state.textContent = "Copia local guardada";
       } catch {
         state.textContent = "No se pudo guardar: espacio local insuficiente o bloqueado.";
@@ -574,6 +588,7 @@
         synchronizeHistory();
         window.apaResetProtectedDocument?.();
         editor.innerHTML = draft.html;
+        restoreDocumentSettings(draft.settings);
         lastRange = null;
         changed();
         state.textContent = "Copia recuperada";
@@ -617,7 +632,7 @@
       try {
         if (!editor.textContent.trim() && !editor.querySelector("img,table")) return;
         await transact("readwrite", store => store.add({
-          html:editor.innerHTML, savedAt:new Date().toISOString(),
+          html:editor.innerHTML, settings:documentSettings(), savedAt:new Date().toISOString(),
           title:(editor.querySelector("h1,h2")?.textContent || "Documento").slice(0,80)
         }));
         await refreshVersions();
@@ -632,6 +647,7 @@
         synchronizeHistory();
         window.apaResetProtectedDocument?.();
         editor.innerHTML = record.html;
+        restoreDocumentSettings(record.settings);
         lastRange = null;
         changed();
         state.textContent = "Versión recuperada";
@@ -857,6 +873,7 @@
       field.id = "wordRunning" + key;
       field.addEventListener("input", () => {
         root().dataset[key === "header" ? "wordHeader" : "wordFooter"] = field.value;
+        changed();
       });
       running.append(field);
     }
