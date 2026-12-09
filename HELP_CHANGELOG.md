@@ -34,3 +34,5 @@ Si el cambio no afecta al usuario, registrar «Sin cambios de ayuda necesarios»
 - Barra de estado con palabras, caracteres, imágenes e idioma de revisión ortográfica del navegador.
 - Controles de cantidad de imágenes durante importación y exportación DOCX; se bloquea la descarga si la comprobación falla.
 - Cambios en rama de desarrollo, pendientes de validación integral.
+
+- Vista: modo concentración reversible y pantalla completa mediante la API del navegador; no modifica el documento.
