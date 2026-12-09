@@ -275,6 +275,8 @@
     const context = tableContext();
     if (!context) return false;
     const { table, row, column } = context;
+    if (["deleteRow", "deleteColumn"].includes(action) && !window.confirm("¿Eliminar la fila o columna seleccionada y su contenido?")) return false;
+    synchronizeHistory();
     if (action === "addRow") {
       const inserted = document.createElement("tr");
       for (const existing of [...row.cells]) {
@@ -764,6 +766,38 @@
     const deleteColumnTool = makeButton("Delete Column", () => editTable("deleteColumn"));
     deleteColumnTool.id = "wordTableDeleteColumn";
     tableTools.append(addRowTool, addColumnTool, deleteRowTool, deleteColumnTool);
+    const alignment = document.createElement("select");
+    alignment.setAttribute("aria-label", "Alineación vertical de celda");
+    for (const [value,label] of [["","Alineación vertical"],["top","Superior"],["middle","Centro"],["bottom","Inferior"]]) alignment.add(new Option(label,value));
+    alignment.addEventListener("change", () => {
+      const cell = currentTableCell();
+      if (cell && alignment.value) {
+        synchronizeHistory();
+        cell.style.verticalAlign = alignment.value;
+        changed();
+      } else if (!cell) report("Seleccione una celda de la tabla.", true);
+      alignment.value = "";
+    });
+    const shade = document.createElement("input");
+    shade.type = "color";
+    shade.value = "#ffffff";
+    shade.title = "Color de fondo de celda";
+    shade.setAttribute("aria-label", shade.title);
+    shade.addEventListener("change", () => {
+      const cell = currentTableCell();
+      if (!cell) { report("Seleccione una celda de la tabla.", true); return; }
+      synchronizeHistory();
+      cell.style.backgroundColor = shade.value;
+      changed();
+    });
+    const clearShade = makeButton("Sin relleno", () => {
+      const cell = currentTableCell();
+      if (!cell) { report("Seleccione una celda de la tabla.", true); return; }
+      synchronizeHistory();
+      cell.style.removeProperty("background-color");
+      changed();
+    });
+    tableTools.append(alignment, shade, clearShade);
     insert.append(tableTools);
     const insertText = makeGroup("Date & Symbols");
     insertText.append(makeButton("Insert Date", () => {
