@@ -339,7 +339,7 @@
     if (!el) return { text: "", spans: [] };
     const spans = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let node, text = "";
+    let node, text = "", previousBlock = null;
     while ((node = walker.nextNode())) {
       if (!node.data) continue;
       let parent = node.parentElement, excluded = false;
@@ -349,6 +349,9 @@
         parent = parent.parentElement;
       }
       if (excluded) continue;
+      const block = node.parentElement.closest("p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,div") || el;
+      if (previousBlock && previousBlock !== block) text += "\n";
+      previousBlock = block;
       spans.push({ node, start: text.length, end: text.length + node.data.length });
       text += node.data;
     }
@@ -446,6 +449,8 @@
   }
   function openSearch(showReplace = false) {
     if (!searchPanel) return;
+    document.body.classList.remove("word-focus-mode");
+    document.getElementById("wordFocusMode")?.setAttribute("aria-pressed", "false");
     searchPanel.hidden = false;
     searchPanel.classList.toggle("word-find-replace-mode", showReplace);
     searchPanel.setAttribute("aria-label", showReplace ? "Find and Replace" : "Find");
@@ -935,6 +940,8 @@
         } catch { report("No se pudo activar pantalla completa.", true); }
       });
       full.id = "wordFullscreen";
+      full.setAttribute("aria-pressed", "false");
+      document.addEventListener("fullscreenchange", () => full.setAttribute("aria-pressed", String(!!document.fullscreenElement)));
       navigation.append(full);
       view.append(navigation);
     }
