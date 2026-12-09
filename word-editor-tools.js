@@ -534,6 +534,59 @@
     new MutationObserver(schedule).observe(editor, { childList:true, subtree:true, characterData:true });
     update();
   }
+  function installLocalRecovery() {
+    const editor = root();
+    const panel = document.getElementById("word-ribbon-panel-archivo");
+    if (!editor || !panel || document.getElementById("wordLocalRecovery")) return;
+    const key = "estiloapa-local-draft-v1";
+    const group = makeGroup("Recuperación local");
+    group.id = "wordLocalRecovery";
+    const label = document.createElement("label");
+    const enabled = document.createElement("input");
+    enabled.type = "checkbox";
+    label.append(enabled, document.createTextNode(" Guardado automático local"));
+    const state = document.createElement("span");
+    state.setAttribute("role", "status");
+    state.style.fontSize = "12px";
+    let timer;
+    function save() {
+      if (!enabled.checked || !editor.textContent.trim() && !editor.querySelector("img,table")) return;
+      try {
+        localStorage.setItem(key, JSON.stringify({html:editor.innerHTML, savedAt:new Date().toISOString()}));
+        state.textContent = "Copia local guardada";
+      } catch {
+        state.textContent = "No se pudo guardar: espacio local insuficiente o bloqueado.";
+      }
+    }
+    enabled.addEventListener("change", () => {
+      if (enabled.checked) save();
+      else { clearTimeout(timer); state.textContent = "Guardado automático desactivado"; }
+    });
+    editor.addEventListener("input", () => {
+      clearTimeout(timer);
+      if (enabled.checked) timer = setTimeout(save, 1200);
+    });
+    const restore = makeButton("Recuperar copia", () => {
+      try {
+        const draft = JSON.parse(localStorage.getItem(key) || "null");
+        if (!draft || typeof draft.html !== "string") { state.textContent = "No hay copia guardada."; return; }
+        if (!window.confirm("¿Reemplazar el contenido actual por la copia local del " + new Date(draft.savedAt).toLocaleString() + "?")) return;
+        synchronizeHistory();
+        window.apaResetProtectedDocument?.();
+        editor.innerHTML = draft.html;
+        lastRange = null;
+        changed();
+        state.textContent = "Copia recuperada";
+      } catch { state.textContent = "No se pudo recuperar la copia."; }
+    });
+    const remove = makeButton("Eliminar copia", () => {
+      if (!window.confirm("¿Eliminar la copia local guardada?")) return;
+      try { clearTimeout(timer); enabled.checked = false; localStorage.removeItem(key); state.textContent = "Copia eliminada"; }
+      catch { state.textContent = "No se pudo eliminar la copia."; }
+    });
+    group.append(label, restore, remove, state);
+    panel.append(group);
+  }
   function addRibbonTools() {
     const home = document.getElementById("word-ribbon-panel-inicio");
     const insert = document.getElementById("word-ribbon-panel-insertar");
@@ -775,6 +828,7 @@
     makeSearchPanel();
     addRibbonTools();
     installDocumentStatus();
+    installLocalRecovery();
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
         event.preventDefault();
