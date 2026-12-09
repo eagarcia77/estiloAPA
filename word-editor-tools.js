@@ -497,6 +497,43 @@
     searchPanel = container;
     shell().parentNode.insertBefore(container, shell());
   }
+  function installDocumentStatus() {
+    const editor = root();
+    if (!editor || document.getElementById("wordLiveStatus")) return;
+    const bar = document.createElement("div");
+    bar.id = "wordLiveStatus";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid #cbd5e1;font-size:12px";
+    const counts = document.createElement("span");
+    const language = document.createElement("select");
+    language.setAttribute("aria-label", "Idioma de revisión ortográfica");
+    for (const [value, label] of [["es-PR","Español (Puerto Rico)"],["en-US","English (US)"]]) {
+      language.add(new Option(label, value));
+    }
+    language.value = editor.lang === "en-US" ? "en-US" : "es-PR";
+    editor.lang = language.value;
+    language.addEventListener("change", () => { editor.lang = language.value; });
+    const update = () => {
+      const text = editor.innerText || "";
+      const words = text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || [];
+      counts.textContent = words.length.toLocaleString() + " palabras · " +
+        text.length.toLocaleString() + " caracteres · " +
+        editor.querySelectorAll("img").length + " imágenes";
+    };
+    let pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; update(); });
+    };
+    bar.append(counts, language);
+    const paper = editor.closest(".paper-wrap") || editor;
+    paper.after(bar);
+    editor.addEventListener("input", schedule);
+    editor.addEventListener("apa-document-loaded", schedule);
+    new MutationObserver(schedule).observe(editor, { childList:true, subtree:true, characterData:true });
+    update();
+  }
   function addRibbonTools() {
     const home = document.getElementById("word-ribbon-panel-inicio");
     const insert = document.getElementById("word-ribbon-panel-insertar");
@@ -709,6 +746,7 @@
     }
     makeSearchPanel();
     addRibbonTools();
+    installDocumentStatus();
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
         event.preventDefault();
