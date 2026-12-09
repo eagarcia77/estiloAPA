@@ -167,7 +167,7 @@ function initWordRibbon() {
   panelMap.get("revisar").append(reviewGroup);
 
   const viewGroup = ribbonGroup("Document View");
-  viewGroup.append(ribbonButton("Focus Editor", () => preview.focus()));
+  viewGroup.append(ribbonButton("Return to document", () => preview.focus()));
   const layoutButton = ribbonButton("Page View", () => {
     const enabled = document.body.classList.toggle("apa-page-view");
     layoutButton.textContent = enabled ? "Full Width" : "Page View";
@@ -196,7 +196,8 @@ function initWordRibbon() {
   statusLine.setAttribute("role", "status");
   statusLine.setAttribute("aria-live", "off");
   function updateDocumentStats() {
-    const content = (preview.textContent || "").trim();
+    const raw = (preview.textContent || "").trim();
+    const content = raw === "Formatted content will appear here." && !preview.querySelector("img,table") ? "" : raw;
     const words = content ? content.split(/\s+/u).length : 0;
     const chars = content.length;
     statusLine.textContent = `${words} words · ${chars} characters · Zoom ${Math.round(zoom * 100)} %`;
@@ -254,7 +255,7 @@ function initWordRibbon() {
   shell.classList.add("word-ribbon-enabled");
   activate("inicio");
   // Keep the active Home tools visible on desktop; compact screens may collapse.
-  if (window.matchMedia("(max-width: 760px)").matches) shell.classList.add("word-ribbon-collapsed");
+  if (window.matchMedia("(max-width: 760px) and (pointer: fine)").matches) shell.classList.add("word-ribbon-collapsed");
   syncCollapseButton();
   syncFocusButton();
   window.EstiloAPARibbon = {
