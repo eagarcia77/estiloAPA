@@ -847,6 +847,26 @@
     pageBreak.id = "wordInsertPageBreak";
     pagination.append(pageBreak);
     insert.append(pagination);
+    const running = makeGroup("Encabezado y pie");
+    for (const [key, caption] of [["header","Encabezado"],["footer","Pie de página"]]) {
+      const field = document.createElement("input");
+      field.type = "text";
+      field.maxLength = 250;
+      field.placeholder = caption;
+      field.setAttribute("aria-label", caption + " del documento");
+      field.id = "wordRunning" + key;
+      field.addEventListener("input", () => {
+        root().dataset[key === "header" ? "wordHeader" : "wordFooter"] = field.value;
+      });
+      running.append(field);
+    }
+    root().addEventListener("apa-document-loaded", () => {
+      for (const key of ["header","footer"]) {
+        delete root().dataset[key === "header" ? "wordHeader" : "wordFooter"];
+        document.getElementById("wordRunning" + key).value = "";
+      }
+    });
+    insert.append(running);
 
     const spell = makeGroup("Proofing");
     const spellButton = makeButton("Spelling: On", () => {
