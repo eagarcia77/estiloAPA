@@ -2295,13 +2295,24 @@ async function downloadDocx() {
       if (paragraph) children.push(paragraph);
     }
 
-    const headers = els.pageNumbers.checked ? {
+    const headerText = els.preview.dataset.wordHeader || "";
+    const footerText = els.preview.dataset.wordFooter || "";
+    const headers = (headerText || els.pageNumbers.checked) ? {
       default: new Header({
-        children: [new Paragraph({
-          alignment: AlignmentType.RIGHT,
-          children: [new TextRun({ children: [PageNumber.CURRENT], font, size })],
-        })]
+        children: [
+          ...(headerText ? [new Paragraph({children:[new TextRun({text:headerText,font,size})]})] : []),
+          ...(els.pageNumbers.checked ? [new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            children: [new TextRun({children:[PageNumber.CURRENT],font,size})]
+          })] : [])
+        ]
       })
+    } : undefined;
+    const footers = footerText ? {
+      default: new api.Footer({children:[new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children:[new TextRun({text:footerText,font,size})]
+      })]})
     } : undefined;
 
     const doc = new Document({
@@ -2309,6 +2320,7 @@ async function downloadDocx() {
       sections: [{
         properties: { page: window.EstiloAPAWordPageLayout?.getDocxPage() || { size: { width: 12240, height: 15840 }, margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } } },
         headers,
+        footers,
         children,
       }],
     });
