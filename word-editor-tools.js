@@ -799,6 +799,68 @@
     });
     tableTools.append(alignment, shade, clearShade);
     insert.append(tableTools);
+    const imageTools = makeGroup("Formato de imagen");
+    let selectedImage = null;
+    const width = document.createElement("select");
+    width.setAttribute("aria-label", "Ancho de imagen");
+    for (const [value,label] of [["","Tamaño"],["25","25 %"],["50","50 %"],["75","75 %"],["100","100 %"],["original","Original"]]) width.add(new Option(label,value));
+    function activeImage() {
+      if (selectedImage && inside(selectedImage)) return selectedImage;
+      report("Seleccione una imagen del documento.", true);
+      return null;
+    }
+    width.addEventListener("change", () => {
+      const img = activeImage();
+      if (img && width.value) {
+        synchronizeHistory();
+        if (width.value === "original") {
+          img.style.removeProperty("width");
+          img.removeAttribute("width");
+        } else img.style.width = width.value + "%";
+        img.style.height = "auto";
+        img.removeAttribute("height");
+        img.style.maxWidth = "100%";
+        changed();
+      }
+      width.value = "";
+    });
+    const alt = makeButton("Texto alternativo", () => {
+      const img = activeImage();
+      if (!img) return;
+      const value = window.prompt("Describa la imagen para lectores de pantalla:", img.alt || "");
+      if (value === null) return;
+      synchronizeHistory();
+      img.alt = value.trim();
+      changed();
+    });
+    const position = document.createElement("select");
+    position.setAttribute("aria-label", "Alineación de imagen");
+    for (const [value,label] of [["","Alineación"],["left","Izquierda"],["center","Centro"],["right","Derecha"]]) position.add(new Option(label,value));
+    position.addEventListener("change", () => {
+      const img = activeImage();
+      if (img && position.value) {
+        synchronizeHistory();
+        img.style.display = "block";
+        img.style.marginLeft = position.value === "left" ? "0" : "auto";
+        img.style.marginRight = position.value === "right" ? "0" : "auto";
+        changed();
+      }
+      position.value = "";
+    });
+    imageTools.append(width, position, alt);
+    imageTools.hidden = true;
+    root().addEventListener("click", event => {
+      selectedImage = event.target.closest?.("img") || null;
+      imageTools.hidden = !selectedImage;
+    });
+    root().addEventListener("input", () => {
+      if (!selectedImage || !inside(selectedImage)) { selectedImage = null; imageTools.hidden = true; }
+    });
+    root().addEventListener("apa-document-loaded", () => {
+      selectedImage = null;
+      imageTools.hidden = true;
+    });
+    insert.append(imageTools);
     const insertText = makeGroup("Date & Symbols");
     insertText.append(makeButton("Insert Date", () => {
       command("insertText", new Date().toLocaleDateString("en-US", {
